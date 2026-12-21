@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { PriceTick } from "@/lib/protocol";
-import { MAX_WIDTH_BPS, MIN_WIDTH_BPS } from "@/lib/constants";
+import { MIN_WIDTH_BPS } from "@/lib/constants";
 
 interface LivePriceChartProps {
   history: PriceTick[];
@@ -28,7 +28,7 @@ export function LivePriceChart({
   lockedLower,
   active = false,
   breached = false,
-  height = 340,
+  height = 360,
   interactive = true,
 }: LivePriceChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -70,17 +70,19 @@ export function LivePriceChart({
       ? center * (1 - widthBps / 10000)
       : 0;
 
-  // Dynamic Y-range encompassing rails and recent prices with breathing room
   let minY = lower || 0;
   let maxY = upper || 0;
   for (const pt of history) {
     if (pt.priceUsd < minY || minY === 0) minY = pt.priceUsd;
     if (pt.priceUsd > maxY) maxY = pt.priceUsd;
   }
-  const span = Math.max(maxY - minY, center * 0.0008, 0.01);
-  const padY = span * 0.28;
+  const span = Math.max(maxY - minY, center * 0.0007, 0.01);
+  const padY = span * 0.26;
   const yMin = minY - padY;
   const yMax = maxY + padY;
+
+  const rightAxisW = 82;
+  const plotW = Math.max(120, size.w - rightAxisW);
 
   const priceToY = (p: number) =>
     size.h - ((p - yMin) / Math.max(yMax - yMin, 1e-9)) * size.h;
@@ -99,95 +101,145 @@ export function LivePriceChart({
     ctx.clearRect(0, 0, size.w, size.h);
 
     const isDark = document.documentElement.classList.contains("dark");
-    const accent = isDark ? "#ff6229" : "#e8501a";
-    const liveCol = isDark ? "#22c55e" : "#15803d";
-    const breachCol = isDark ? "#ef4444" : "#dc2626";
-    const lineCol = isDark ? "#f5f5f2" : "#111113";
-    const gridCol = isDark ? "rgba(255,255,255,0.06)" : "rgba(17,17,19,0.06)";
+    const accent = isDark ? "#f97316" : "#e8501a";
+    const liveCol = isDark ? "#34d399" : "#10b981";
+    const breachCol = isDark ? "#f87171" : "#ef4444";
+    const lineCol = isDark ? "#fafafa" : "#111113";
+    const gridCol = isDark ? "rgba(255,255,255,0.055)" : "rgba(17,17,19,0.06)";
+    const mutedText = isDark ? "rgba(161,161,170,0.72)" : "rgba(92,92,99,0.8)";
     const railCol = breached ? breachCol : active ? liveCol : accent;
 
-    // Subtle horizontal gridlines
+    // Subtle horizontal grid + right-axis tick labels
     ctx.strokeStyle = gridCol;
     ctx.lineWidth = 1;
+    ctx.font = '500 10px "SF Mono", ui-monospace, monospace';
     for (let i = 1; i <= 4; i++) {
       const y = (size.h / 5) * i;
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.lineTo(size.w, y);
+      ctx.lineTo(plotW, y);
       ctx.stroke();
+      const val = yToPrice(y);
+      if (val > 0) {
+        ctx.fillStyle = mutedText;
+        ctx.fillText(`$${val.toFixed(4)}`, plotW + 8, y + 3.5);
+      }
+    }
+
+    // Center reference line (P0 when active)
+    if (center > 0) {
+      const yC = priceToY(center);
+      ctx.save();
+      ctx.strokeStyle = isDark ? "rgba(255,255,255,0.12)" : "rgba(17,17,19,0.12)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, yC);
+      ctx.lineTo(plotW, yC);
+      ctx.stroke();
+      ctx.restore();
     }
 
     if (upper > 0 && lower > 0) {
       const yUp = priceToY(upper);
       const yLo = priceToY(lower);
 
-      // Safe corridor tint
-      ctx.fillStyle = breached
-        ? isDark
-          ? "rgba(239,68,68,0.12)"
-          : "rgba(220,38,38,0.08)"
-        : active
-        ? isDark
-          ? "rgba(34,197,94,0.08)"
-          : "rgba(21,128,61,0.06)"
-        : isDark
-        ? "rgba(255,98,41,0.07)"
-        : "rgba(232,80,26,0.06)";
-      ctx.fillRect(0, yUp, size.w, Math.max(0, yLo - yUp));
+      // Luminous safe corridor fill
+      const corrGrad = ctx.createLinearGradient(0, yUp, 0, yLo);
+      if (breached) {
+        corrGrad.addColorStop(0, "rgba(248,113,113,0.16)");
+        corrGrad.addColorStop(0.5, "rgba(248,113,113,0.04)");
+        corrGrad.addColorStop(1, "rgba(248,113,113,0.16)");
+      } else if (active) {
+        corrGrad.addColorStop(0, "rgba(52,211,153,0.14)");
+        corrGrad.addColorStop(0.5, "rgba(52,211,153,0.03)");
+        corrGrad.addColorStop(1, "rgba(52,211,153,0.14)");
+      } else {
+        corrGrad.addColorStop(0, isDark ? "rgba(249,115,22,0.14)" : "rgba(232,80,26,0.11)");
+        corrGrad.addColorStop(0.5, isDark ? "rgba(249,115,22,0.025)" : "rgba(232,80,26,0.02)");
+        corrGrad.addColorStop(1, isDark ? "rgba(249,115,22,0.14)" : "rgba(232,80,26,0.11)");
+      }
+      ctx.fillStyle = corrGrad;
+      ctx.fillRect(0, yUp, plotW, Math.max(0, yLo - yUp));
 
-      // Upper & lower rails
+      // Upper & lower glowing rails
       ctx.save();
       ctx.strokeStyle = railCol;
       ctx.lineWidth = active ? 2 : 1.75;
+      ctx.shadowColor = railCol;
+      ctx.shadowBlur = isDark ? 8 : 0;
       ctx.setLineDash(active ? [] : [6, 5]);
       ctx.beginPath();
       ctx.moveTo(0, yUp);
-      ctx.lineTo(size.w, yUp);
+      ctx.lineTo(plotW, yUp);
       ctx.moveTo(0, yLo);
-      ctx.lineTo(size.w, yLo);
+      ctx.lineTo(plotW, yLo);
       ctx.stroke();
       ctx.restore();
 
-      // Rail labels
-      ctx.font = '600 11px "SF Mono", ui-monospace, monospace';
+      // Rail labels pinned left
+      ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
       ctx.fillStyle = railCol;
-      ctx.fillText(`$${upper.toFixed(4)}`, 12, Math.max(14, yUp - 6));
-      ctx.fillText(`$${lower.toFixed(4)}`, 12, Math.min(size.h - 6, yLo + 14));
+      ctx.fillText(`UPPER  $${upper.toFixed(4)}`, 12, Math.max(14, yUp - 7));
+      ctx.fillText(`LOWER  $${lower.toFixed(4)}`, 12, Math.min(size.h - 7, yLo + 14));
     }
 
-    // Live price curve
+    // Live price curve + subtle luminous under-fill
     if (history.length >= 2) {
       const n = history.length;
+      const pts = history.map((h, i) => ({
+        x: (i / Math.max(n - 1, 1)) * (plotW - 14) + 6,
+        y: priceToY(h.priceUsd),
+      }));
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.lineTo(pts[n - 1].x, size.h);
+      ctx.lineTo(pts[0].x, size.h);
+      ctx.closePath();
+      const areaGrad = ctx.createLinearGradient(0, 0, 0, size.h);
+      areaGrad.addColorStop(0, isDark ? "rgba(250,250,250,0.08)" : "rgba(17,17,19,0.06)");
+      areaGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = areaGrad;
+      ctx.fill();
+
       ctx.strokeStyle = lineCol;
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const x = (i / Math.max(n - 1, 1)) * (size.w - 48) + 8;
-        const y = priceToY(history[i].priceUsd);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.stroke();
 
-      // Live head dot
+      // Live head marker + right-axis price pill
       const last = history[n - 1];
-      const lx = size.w - 40;
-      const ly = priceToY(last.priceUsd);
+      const lx = pts[n - 1].x;
+      const ly = pts[n - 1].y;
       ctx.beginPath();
-      ctx.arc(lx, ly, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = breached ? breachCol : active ? liveCol : accent;
+      ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+      ctx.fillStyle = railCol;
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(lx, ly, 9, 0, Math.PI * 2);
+      ctx.arc(lx, ly, 10, 0, Math.PI * 2);
       ctx.strokeStyle = breached
-        ? "rgba(220,38,38,0.28)"
+        ? "rgba(248,113,113,0.32)"
         : active
-        ? "rgba(21,128,61,0.28)"
-        : "rgba(232,80,26,0.28)";
-      ctx.lineWidth = 2;
+        ? "rgba(52,211,153,0.32)"
+        : "rgba(249,115,22,0.32)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      // Horizontal guide to axis pill
+      const pillY = Math.max(12, Math.min(size.h - 12, ly));
+      ctx.fillStyle = railCol;
+      ctx.beginPath();
+      ctx.roundRect(plotW + 4, pillY - 10, rightAxisW - 8, 20, 6);
+      ctx.fill();
+      ctx.font = '600 10px "SF Mono", ui-monospace, monospace';
+      ctx.fillStyle = "#020202";
+      ctx.fillText(`$${last.priceUsd.toFixed(4)}`, plotW + 10, pillY + 3.5);
     }
   });
 
@@ -208,7 +260,9 @@ export function LivePriceChart({
     <div
       ref={wrapRef}
       style={{ height }}
-      className="relative w-full touch-none select-none overflow-hidden rounded-2xl border border-border bg-surface"
+      className={`edge relative w-full touch-none select-none overflow-hidden rounded-2xl bg-surface ${
+        breached ? "edge-breach" : active ? "edge-live" : "edge-bright"
+      }`}
       onPointerMove={(e) => {
         if (draggingRef.current) updateFromPointer(e.clientY);
       }}
@@ -238,10 +292,10 @@ export function LivePriceChart({
               e.currentTarget.setPointerCapture(e.pointerId);
               draggingRef.current = "upper";
             }}
-            className="absolute inset-x-0 flex h-11 cursor-ns-resize items-center justify-end pr-3"
+            className="absolute inset-x-0 right-[84px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
           >
-            <span className="inline-flex h-6 items-center rounded-full border border-accent/40 bg-surface px-2.5 text-[11px] font-semibold text-accent shadow-sm">
-              Drag ±{widthBps} bps
+            <span className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/40 bg-surface/90 px-2.5 font-mono text-[10px] font-semibold text-accent shadow-sm backdrop-blur-sm">
+              ⇅ ±{widthBps} bps
             </span>
           </div>
 
@@ -256,17 +310,17 @@ export function LivePriceChart({
               e.currentTarget.setPointerCapture(e.pointerId);
               draggingRef.current = "lower";
             }}
-            className="absolute inset-x-0 flex h-11 cursor-ns-resize items-center justify-end pr-3"
+            className="absolute inset-x-0 right-[84px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
           >
-            <span className="inline-flex h-6 items-center rounded-full border border-accent/40 bg-surface px-2.5 text-[11px] font-semibold text-accent shadow-sm">
-              Drag ±{widthBps} bps
+            <span className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/40 bg-surface/90 px-2.5 font-mono text-[10px] font-semibold text-accent shadow-sm backdrop-blur-sm">
+              ⇅ ±{widthBps} bps
             </span>
           </div>
         </>
       )}
 
       {!currentPrice && history.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-ink-muted">
+        <div className="absolute inset-0 flex items-center justify-center font-mono text-xs text-ink-muted">
           Connecting to devnet-us Pyth Lazer feed…
         </div>
       )}

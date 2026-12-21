@@ -61,6 +61,7 @@ import {
   u64LE,
 } from "@/lib/protocol";
 import { loadOrCreateBurner } from "@/lib/burner";
+import { BrandMark } from "@/components/BrandMark";
 import { LivePriceChart } from "@/components/LivePriceChart";
 import { ProofDrawer, ProofTickRow, ProofTxLink } from "@/components/ProofDrawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -687,38 +688,39 @@ export default function PlayPage() {
   const belowStake = estPayoutNum < stakeUsdc;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between gap-2 pb-4">
+    <div className="relative min-h-screen overflow-x-hidden">
+      <div className="top-blur" aria-hidden="true">
+        <div />
+        <div />
+        <div />
+        <div />
+        <div />
+      </div>
+      <main className="relative mx-auto flex min-h-screen max-w-4xl flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
+      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 pb-4 pt-1">
         <div className="flex items-center gap-2.5">
           <Link
             href="/"
             aria-label="Back to home"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-ink-muted hover:text-ink"
+            className="btn-press edge inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-ink-muted hover:text-ink"
           >
             <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold tracking-[0.06em]">KERBGATE</span>
-              <span className="hidden rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-semibold text-ink-muted sm:inline">
-                DEVNET TEST USDC
-              </span>
-            </div>
-            <div className="font-mono text-[11px] text-ink-muted tabular-nums">
-              {usdcBal !== null ? `${usdcBal.toFixed(2)} test-USDC` : "…"} · Demo Burner Key
-            </div>
-          </div>
+          <BrandMark
+            badge="DEVNET"
+            sub={`${usdcBal !== null ? `${usdcBal.toFixed(2)} test-USDC` : "…"} · Demo Burner Key`}
+          />
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-elevated"
+            className="btn-press edge inline-flex h-11 items-center gap-1.5 rounded-full bg-surface px-4 text-xs font-medium text-ink hover:bg-surface-elevated"
           >
             <Activity className="h-3.5 w-3.5 text-accent" strokeWidth={1.75} />
             Proof
             {txLinks.length > 0 && (
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent tabular-nums">
+              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent tabular-nums">
                 {txLinks.length}
               </span>
             )}
@@ -753,6 +755,25 @@ export default function PlayPage() {
             {liveMult.toFixed(2)}×
           </div>
         </div>
+      </div>
+
+      {/* Segmented 30-tick live progress bar */}
+      <div className="mb-2.5 grid grid-cols-[repeat(30,minmax(0,1fr))] gap-[3px]" aria-hidden="true">
+        {Array.from({ length: MAX_TICKS }).map((_, i) => {
+          const filled = activeRun ? i < ticksNow : phase === "result" && i < (result?.ticks ?? 0);
+          return (
+            <div
+              key={i}
+              className={`h-1.5 rounded-full transition-colors duration-200 ${
+                filled
+                  ? breachedNow
+                    ? "bg-breach"
+                    : "bg-live"
+                  : "bg-surface-elevated"
+              }`}
+            />
+          );
+        })}
       </div>
 
       <LivePriceChart
@@ -829,7 +850,7 @@ export default function PlayPage() {
           </button>
         </section>
       ) : (
-        <section className="mt-4 space-y-3 rounded-2xl border border-border bg-surface p-4">
+        <section className="edge mt-4 space-y-3 rounded-2xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <span className="mr-1 text-xs text-ink-muted">Width</span>
@@ -936,6 +957,7 @@ export default function PlayPage() {
         ticks={proofTicks}
         txLinks={txLinks}
       />
-    </main>
+      </main>
+    </div>
   );
 }

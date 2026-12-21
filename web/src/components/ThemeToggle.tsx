@@ -25,7 +25,7 @@ export function ThemeToggle() {
     <button
       onClick={toggle}
       aria-label="Toggle color theme"
-      className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-ink-muted transition-colors duration-200 ease-apple-out hover:text-ink"
+      className="btn-press edge inline-flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink-muted hover:text-ink"
     >
       {dark ? <Sun className="h-4 w-4" strokeWidth={1.75} /> : <Moon className="h-4 w-4" strokeWidth={1.75} />}
     </button>
