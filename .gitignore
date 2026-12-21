@@ -1,0 +1,12 @@
+target/
+node_modules/
+.anchor/
+.env
+.env.*
+!.env.example
+*.json.key
+*keypair*.json
+.keys/
+*.jsonl
+.next/
+dist/

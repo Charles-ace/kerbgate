@@ -1,0 +1,74 @@
+# KERBGATE
+
+**Keep the price between the lines.** A real-time Solana price corridor game powered by **MagicBlock Ephemeral Rollups**, autonomous **Hydra cranks**, and on-chain **Pyth Lazer** reads.
+
+> Built for **Solana Blitz v11** (MagicBlock). Devnet only (`DEVNET TEST USDC` play money).
+
+## Why MagicBlock Is Essential
+
+1. **Autonomous Hydra Crank (`eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`):** Checks the player's upper and lower price rails every **500 ms** (`interval_slots = 50`) inside the Ephemeral Rollup — zero backend server, zero local cranker, zero player action.
+2. **On-Chain Oracle Reads (`ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu`):** The Rust program reads live `SOL/USD` from the Pyth Lazer account during `arm_run`, `tick_run`, **and** `cash_out`. If a wick already breached a rail before the next crank tick fires, `cash_out` resolves as `BREACHED`.
+3. **Single `commit_and_undelegate`:** All ticks run fee-free inside `devnet-us.magicblock.app`, then the program commits **once** back to Solana L1 (avoiding the `0xA0000000` commit limit) for permissionless SPL token settlement.
+
+## Deployed Devnet Addresses
+
+- **Program ID:** [`Ceq5roCoHwWDWmMtGMeDKgvnLwpe3EiRrPuaNCYMiD6r`](https://explorer.solana.com/address/Ceq5roCoHwWDWmMtGMeDKgvnLwpe3EiRrPuaNCYMiD6r?cluster=devnet)
+- **Deploy Tx (L1 slot `535477109`):** [`5Ty5aMLwwMBv3D3xYr2fJGJzVBhTXxqiyytBKqGEJW25fndXVd34tahRxQk6Nf2wqfsuuLMq2FpHH9pAd7XLA5H2`](https://explorer.solana.com/tx/5Ty5aMLwwMBv3D3xYr2fJGJzVBhTXxqiyytBKqGEJW25fndXVd34tahRxQk6Nf2wqfsuuLMq2FpHH9pAd7XLA5H2?cluster=devnet)
+- **Test-USDC Mint (play money):** `Y3oRAAqEQ1DP2tDZMnSkW65xNB3fwuGiKZga3oh9Ni5`
+- **Hydra Ephemeral Program:** `eHyd5BU8QffvHi4GnXwxrK4WpS7pM2x9UGKHBWii7mf`
+- **Pyth Lazer `SOL/USD` Feed:** `ENYwebBThHzmzwPLAQvCucUTsjyfBSZdD9ViXksS4jPu` (hardcoded exponent `-8`)
+
+## Measured Evidence (No Marketing Numbers)
+
+### First Proof (`hydra_probe` Probe Program)
+- **Probe Program:** [`3PSvcvnKvT9JmVdvMrRxyCxu91BBDcgBDFbUViWc9sa6`](https://explorer.solana.com/address/3PSvcvnKvT9JmVdvMrRxyCxu91BBDcgBDFbUViWc9sa6?cluster=devnet)
+- **10/10 autonomous ticks** fired with zero local cranker and zero outside signers.
+- **Final L1 commit/undelegate:** [`nQ97zNH4eTnwHLwCM6nyfEp6agvtcdhPkL8baTGj3UYs1GGacXhK7HtfWxKbTVXrm84v2RjffiNUuadWi4EkBVS`](https://explorer.solana.com/tx/nQ97zNH4eTnwHLwCM6nyfEp6agvtcdhPkL8baTGj3UYs1GGacXhK7HtfWxKbTVXrm84v2RjffiNUuadWi4EkBVS?cluster=devnet)
+
+### Gate A — `kerbgate` Live Devnet Measurements
+- **`interval_slots = 100` (30 ticks):** `30/30` fired, `p50 = 1000 ms`, `p95 = 1050 ms`, `slot_p50/p95 = 100/100`, `final_tick_cu = 44366`, `commit_refs = 1`.
+- **`interval_slots = 50` (30 ticks):** `30/30` fired, **`p50 = 500 ms`, `p95 = 500 ms`**, `slot_p50/p95 = 50/50`, `final_tick_cu = 45866`, `commit_refs = 1`.
+- **Natural live breach (`width = 2 bps`, `stake = 1 USDC`):** `run=1797850787`, `status=2`, `payout=0`, `vaultDelta=+1000000`, `playerDelta=-1000000`. Settle tx: [`5UrQEm67KbJYXCFWVq63u4rApFPSsGJHSWFecG7jVBavut15wv8G7idPrFjXjfhThXjyeJgWuxuUmZS4mcbeV4qK`](https://explorer.solana.com/tx/5UrQEm67KbJYXCFWVq63u4rApFPSsGJHSWFecG7jVBavut15wv8G7idPrFjXjfhThXjyeJgWuxuUmZS4mcbeV4qK?cluster=devnet).
+- **Cash-out & token loop (`width = 50 bps`, `stake = 2 USDC`):** `co1` succeeded, `co2` double cash-out rejected (`0x1780`), `co3` post-end cash-out rejected (`0x177a`), double settle rejected (`AlreadySettled` `6014` / `0x177e`), `vaultDelta=+160000` (exact 8% fee under bootstrap `1.00x` table).
+
+### Gate B — Rejection Tests
+| Test | Result |
+| --- | --- |
+| Width `< 2` / `> 50` | PASS (rejected: `InvalidWidth`) |
+| Stake `> 5` test-USDC | PASS (rejected: `InvalidStake`) |
+| Second active run per wallet | PASS (rejected: `ActiveRunExists`) |
+| Unauthorized direct `tick_run` | PASS (rejected: `Incorrect authority provided`) |
+| Spoofed oracle account | PASS (rejected: `0x1782`) |
+| Early `cash_out` (`< 3` ticks) | PASS (rejected: `0x177f`) |
+| `cash_out` while price outside rails (Test 4) | PASS (resolved `status=2` `BREACHED`, `payout=0`, tx `3c6pZz...oS9`) |
+| Exact payout `> 1.00x` under scaled table (Test 7) | PASS (`w=2, t=30` paid `1,319,648` = `920,000 * 14,344 / 10,000`, tx `5xQnGP...fUSK`) |
+| Same-slot concurrent `cash_out` race | PASS (`coA` won `MZTNgp...WtGB`, `coB` rejected `0x1780`, 1 payout) |
+| Double `cash_out` / post-end `cash_out` | PASS (rejected: `0x1780` / `0x177a`) |
+| Double `settle_run` | PASS (rejected: `6014` / `0x177e`) |
+| Vault insolvency (Test 6) | Code-enforced (`lib.rs:198`), not triggered live on 1,000+ USDC vault |
+| Commit count per run | PASS (`1` commit on both `A1a` and `A1b`, no `0xA0000000`) |
+
+### Empirical Odds Table & Regime-Safe Replay (Two Windows)
+Fitted across **two live devnet-us `SOL/USD` market regimes** sampled identically to the program (`500 ms` instants, `p0` at tick 0, `upper/lower = p0 ± floor(p0 * w / 10000)`):
+- **Morning window (`10:26–11:00Z`):** `34.31 min`, `20,100` distinct updates, `4,014` bars (`w=2 p30 = 58.89%`).
+- **Afternoon window (`16:27–16:52Z`):** `25.32 min`, `7,531` distinct updates, `2,523` bars (`w=2 p30 = 28.32%` — matches our live afternoon `2 bps` runs: `3/11 = 27.3%` survived).
+- **Regime-safe rule:** Priced against the **calmest** observed survival across morning, afternoon, and combined windows (`3,861` train / `2,556` holdout windows), with a `10%` haircut (`floor(mult_bps * 0.90)`) plus an `8%` entry fee openly shown before Enter.
+- **On-chain `set_odds_table` tx:** [`55V57h7YTuLvsau9RBsxYqpmiJmS1nshB6ECRz9Rqg1HiHcDfA2F9PQkq9jUSu7Whi8YWbQJLKaHZEpi7s8AFpNJ`](https://explorer.solana.com/tx/55V57h7YTuLvsau9RBsxYqpmiJmS1nshB6ECRz9Rqg1HiHcDfA2F9PQkq9jUSu7Whi8YWbQJLKaHZEpi7s8AFpNJ?cluster=devnet)
+- **Max holdout EV (worst regime):** **`0.9200`** (min combined EV `0.6192`).
+- **Sample payouts:** `w=2 bps, t=30` → `1.3419x` (`ev_worst_regime=0.8280`), `w=2 bps, t=16` → `1.0793x` (`ev_worst_regime=0.8279`), `w=4..10 bps` → `1.0000x` (`ev_worst_regime=0.8505–0.9200`).
+
+## Honest Disclosure & Sampling Limits
+See [REAL_VS_MOCKED.md](REAL_VS_MOCKED.md). The game runs at **500 ms tick granularity** (`interval_slots = 50`, matching the 500 ms odds table bars). Breaches are checked once per tick; a brief wick between ticks is not seen. `DEVNET TEST USDC` is play money.
+
+## Local Development
+
+```bash
+cd web
+cp .env.example .env.local
+# Set SPONSOR_SECRET_KEY_JSON (server-only, never commit)
+npm install
+npm run dev
+```
+
+## License
+MIT
