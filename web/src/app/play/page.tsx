@@ -688,16 +688,10 @@ export default function PlayPage() {
   const belowStake = estPayoutNum < stakeUsdc;
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden">
-      <div className="top-blur" aria-hidden="true">
-        <div />
-        <div />
-        <div />
-        <div />
-        <div />
-      </div>
-      <main className="relative mx-auto flex min-h-screen max-w-4xl flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-2 pb-4 pt-1">
+    <div className="port-grid relative min-h-screen overflow-x-hidden bg-canvas text-ink">
+      <div className="ambient-hero-glow pointer-events-none fixed inset-0" aria-hidden="true" />
+      <main className="relative mx-auto flex min-h-screen max-w-[1040px] flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
+      <header className="sticky top-4 z-40 mb-5 flex h-[60px] items-center justify-between gap-2 rounded-full border border-white/10 bg-[#0c090e]/80 px-2.5 shadow-2xl backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
           <Link
             href="/"
@@ -922,7 +916,7 @@ export default function PlayPage() {
             <button
               onClick={handleEnter}
               disabled={phase !== "idle" && phase !== "result"}
-              className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-accent text-base font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+              className="btn-press cta-gradient flex h-14 w-full items-center justify-center gap-2 rounded-full text-base font-bold disabled:opacity-60"
             >
               {phase === "funding" ? (
                 <>
