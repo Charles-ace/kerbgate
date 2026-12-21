@@ -292,7 +292,7 @@ export function LivePriceChart({
               e.currentTarget.setPointerCapture(e.pointerId);
               draggingRef.current = "upper";
             }}
-            className="absolute inset-x-0 right-[84px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
+            className="absolute left-0 right-[104px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
           >
             <span className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/40 bg-surface/90 px-2.5 font-mono text-[10px] font-semibold text-accent shadow-sm backdrop-blur-sm">
               ⇅ ±{widthBps} bps
@@ -310,7 +310,7 @@ export function LivePriceChart({
               e.currentTarget.setPointerCapture(e.pointerId);
               draggingRef.current = "lower";
             }}
-            className="absolute inset-x-0 right-[84px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
+            className="absolute left-0 right-[104px] flex h-11 cursor-ns-resize items-center justify-end pr-2"
           >
             <span className="inline-flex h-6 items-center gap-1 rounded-full border border-accent/40 bg-surface/90 px-2.5 font-mono text-[10px] font-semibold text-accent shadow-sm backdrop-blur-sm">
               ⇅ ±{widthBps} bps

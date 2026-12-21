@@ -691,7 +691,7 @@ export default function PlayPage() {
     <div className="port-grid relative min-h-screen overflow-x-hidden bg-canvas text-ink">
       <div className="ambient-hero-glow pointer-events-none fixed inset-0" aria-hidden="true" />
       <main className="relative mx-auto flex min-h-screen max-w-[1040px] flex-col overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
-      <header className="sticky top-4 z-40 mb-5 flex h-[60px] items-center justify-between gap-2 rounded-full border border-white/10 bg-[#0c090e]/80 px-2.5 shadow-2xl backdrop-blur-xl">
+      <header className="sticky top-4 z-40 mb-5 flex h-[60px] items-center justify-between gap-2 rounded-full border border-border bg-surface/85 px-2.5 shadow-2xl backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
           <Link
             href="/"
@@ -702,7 +702,7 @@ export default function PlayPage() {
           </Link>
           <BrandMark
             badge="DEVNET"
-            sub={`${usdcBal !== null ? `${usdcBal.toFixed(2)} test-USDC` : "…"} · Demo Burner Key`}
+            sub={usdcBal !== null ? `${usdcBal.toFixed(2)} USDC` : "…"}
           />
         </div>
 
@@ -846,7 +846,7 @@ export default function PlayPage() {
       ) : (
         <section className="edge mt-4 space-y-3 rounded-2xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-xs text-ink-muted">Width</span>
               {QUICK_WIDTHS.map((w) => (
                 <button
@@ -864,7 +864,7 @@ export default function PlayPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-xs text-ink-muted">Stake</span>
               {STAKE_PRESETS.map((s) => (
                 <button
