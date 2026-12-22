@@ -140,6 +140,18 @@ type Phase =
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+function formatError(e: unknown): string {
+  if (typeof e === "string") return e;
+  if (e instanceof Error && e.message) return e.message;
+  if (e && typeof e === "object") {
+    try {
+      const s = JSON.stringify(e);
+      if (s && s !== "{}") return s.slice(0, 180);
+    } catch {}
+  }
+  return "Transaction could not complete. Please retry.";
+}
+
 export default function PlayPage() {
   const [burner, setBurner] = useState<Keypair | null>(null);
   const [usdcBal, setUsdcBal] = useState<number | null>(null);
@@ -280,10 +292,11 @@ export default function PlayPage() {
           ticks: finalState.ticks,
           settleSig: data.sig ?? null,
         });
+        setErrorMsg(null);
         setPhase("result");
         if (burnerRef.current) await refreshBalance(burnerRef.current);
       } catch (e) {
-        setErrorMsg(e instanceof Error ? e.message : String(e));
+        setErrorMsg(formatError(e));
         setPhase("idle");
       } finally {
         settlingRef.current = false;
@@ -638,7 +651,7 @@ export default function PlayPage() {
       setPhase("active");
       refreshBalance(burner);
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : String(e));
+      setErrorMsg(formatError(e));
       setPhase("idle");
     }
   }
@@ -670,7 +683,13 @@ export default function PlayPage() {
       addTxLink("cash_out", sig, true);
       // ER poller catches the terminal state & triggers L1 settle automatically
     } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : String(e));
+      const msg = formatError(e);
+      // Run already ended on-chain (breached/survived) — let poller show the Result card cleanly
+      if (msg.includes("0x177a") || msg.includes("0x1780")) {
+        setErrorMsg(null);
+      } else {
+        setErrorMsg(msg);
+      }
       setPhase("active");
     }
   }
@@ -684,6 +703,8 @@ export default function PlayPage() {
 
   const liveMultBps = lookupMultBps(oddsTable, activeRun ? runState?.widthBps ?? widthBps : widthBps, Math.max(MIN_HOLD_TICKS, activeRun ? ticksNow : MAX_TICKS));
   const liveMult = liveMultBps / 10000;
+  const netMult = liveMult * 0.92;
+  const netMultDisplay = netMult >= 0.9998 && netMult < 1.0 ? 1.0 : netMult;
   const inPlayUsdc = stakeUsdc * 0.92;
   const estPayoutNum = inPlayUsdc * liveMult;
   const estPayout = estPayoutNum >= stakeUsdc - 0.0002 && estPayoutNum < stakeUsdc ? stakeUsdc.toFixed(2) : estPayoutNum.toFixed(2);
@@ -747,7 +768,7 @@ export default function PlayPage() {
               breachedNow ? "text-breach" : activeRun ? "text-live" : "text-accent"
             }`}
           >
-            {liveMult.toFixed(2)}×
+            {netMultDisplay.toFixed(2)}×
           </div>
         </div>
       </div>
