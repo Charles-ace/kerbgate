@@ -66,7 +66,10 @@ import { LivePriceChart } from "@/components/LivePriceChart";
 import { ProofDrawer, ProofTickRow, ProofTxLink } from "@/components/ProofDrawer";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-const QUICK_WIDTHS = [2, 3, 4, 6, 8, 10] as const;
+const WIDTH_CHOICES = [
+  { bps: 2, label: "±2 bps (Climbs to 1.34×)" },
+  { bps: 10, label: "Safe: returns your stake" },
+] as const;
 const UI_MAX_WIDTH_BPS = 10;
 
 async function l1ProxyCall<T = unknown>(
@@ -148,7 +151,7 @@ export default function PlayPage() {
   const [priceAgeMs, setPriceAgeMs] = useState<number | null>(null);
   const [feedGapMs, setFeedGapMs] = useState<number | null>(null);
 
-  const [widthBps, setWidthBps] = useState<number>(4);
+  const [widthBps, setWidthBps] = useState<number>(2);
   const [stakeUsdc, setStakeUsdc] = useState<number>(1);
   const [phase, setPhase] = useState<Phase>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -681,11 +684,9 @@ export default function PlayPage() {
 
   const liveMultBps = lookupMultBps(oddsTable, activeRun ? runState?.widthBps ?? widthBps : widthBps, Math.max(MIN_HOLD_TICKS, activeRun ? ticksNow : MAX_TICKS));
   const liveMult = liveMultBps / 10000;
-  const feeUsdc = stakeUsdc * 0.08;
-  const inPlayUsdc = stakeUsdc - feeUsdc;
+  const inPlayUsdc = stakeUsdc * 0.92;
   const estPayoutNum = inPlayUsdc * liveMult;
-  const estPayout = estPayoutNum.toFixed(2);
-  const belowStake = estPayoutNum < stakeUsdc;
+  const estPayout = estPayoutNum >= stakeUsdc - 0.0002 && estPayoutNum < stakeUsdc ? stakeUsdc.toFixed(2) : estPayoutNum.toFixed(2);
 
   return (
     <div className="port-grid relative min-h-screen overflow-x-hidden bg-canvas text-ink">
@@ -846,20 +847,19 @@ export default function PlayPage() {
       ) : (
         <section className="edge mt-4 space-y-3 rounded-2xl bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs text-ink-muted">Width</span>
-              {QUICK_WIDTHS.map((w) => (
+            <div className="flex flex-wrap items-center gap-2">
+              {WIDTH_CHOICES.map((c) => (
                 <button
-                  key={w}
+                  key={c.bps}
                   disabled={activeRun || phase === "starting" || phase === "arming"}
-                  onClick={() => setWidthBps(Math.max(MIN_WIDTH_BPS, Math.min(UI_MAX_WIDTH_BPS, w)))}
-                  className={`h-11 min-w-[44px] rounded-full px-3 text-xs font-semibold tabular-nums transition-colors ${
-                    widthBps === w
+                  onClick={() => setWidthBps(c.bps)}
+                  className={`btn-press h-11 min-w-[44px] rounded-full px-4 text-xs font-semibold tabular-nums transition-colors ${
+                    (c.bps === 2 && widthBps === 2) || (c.bps === 10 && widthBps > 2)
                       ? "bg-accent text-white"
                       : "border border-border bg-surface-elevated text-ink-muted hover:text-ink"
                   } disabled:opacity-50`}
                 >
-                  ±{w}
+                  {c.label}
                 </button>
               ))}
             </div>
@@ -884,17 +884,12 @@ export default function PlayPage() {
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-surface-elevated px-3.5 py-2.5 text-xs">
-            <span className="font-mono text-ink-muted tabular-nums">
-              Stake {stakeUsdc.toFixed(2)}, fee {feeUsdc.toFixed(2)}, in play {inPlayUsdc.toFixed(2)}
+            <span className="text-ink-muted">
+              8% entry fee, built into the odds.
             </span>
             <span className="font-mono font-semibold text-ink tabular-nums">
               Cash Out now:{" "}
               <span className="text-lg">{estPayout}</span> test-USDC
-              {belowStake && (
-                <span className="ml-1 font-sans text-[11px] font-normal text-ink-muted">
-                  (includes the 8% fee)
-                </span>
-              )}
             </span>
           </div>
 
@@ -937,8 +932,8 @@ export default function PlayPage() {
       )}
 
       <p className="mt-3 text-center text-[11px] text-ink-muted">
-        DEVNET TEST USDC (play money) · 8% entry fee · Autonomous 500 ms Hydra crank ·
-        Breaches checked at tick granularity.
+        DEVNET TEST USDC (play money) · 8% entry fee, built into the odds ·
+        Autonomous 500 ms Hydra crank · Breaches checked once per tick.
       </p>
 
       <ProofDrawer

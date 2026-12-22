@@ -14,7 +14,7 @@ import {
 import { L1_RPC, TEST_USDC_MINT } from "@/lib/constants";
 import { checkRateLimit, getClientIp, getSponsorKeypair } from "@/lib/relayer";
 
-const TARGET_SOL_LAMPORTS = 25_000_000; // 0.025 devnet SOL for rent/tx fees
+const TARGET_SOL_LAMPORTS = 8_000_000; // 0.008 devnet SOL (measured 0.005997 SOL/run + 33% margin)
 const TARGET_USDC_BASE = 10_000_000n; // 10 devnet test-USDC
 const LOW_RELAYER_LAMPORTS = 50_000_000; // 0.05 SOL safety floor
 
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
     let usdcSig: string | null = null;
 
     const currentSol = await conn.getBalance(player, "confirmed");
-    if (currentSol < 15_000_000) {
+    if (currentSol < 6_500_000) {
       const topUp = TARGET_SOL_LAMPORTS - currentSol;
       const tx = new Transaction().add(
         SystemProgram.transfer({

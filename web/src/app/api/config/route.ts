@@ -12,7 +12,7 @@ import {
 import { getSponsorKeypair } from "@/lib/relayer";
 
 const LOW_RELAYER_LAMPORTS = 50_000_000; // 0.05 SOL pause threshold
-const COST_PER_NEW_BURNER_LAMPORTS = 27_044_280; // 0.025 SOL + ~0.002039 ATA rent + 0.000005 settle fee
+const COST_PER_NEW_BURNER_LAMPORTS = 8_774_475; // 0.008 SOL top-up + measured ATA/mint/settle overhead
 
 let cfgCache: { expiresAt: number; payload: Record<string, unknown> } | null = null;
 
@@ -55,7 +55,7 @@ export async function GET() {
     relayerPubkey,
     relayerBalanceSol,
     lowBalancePaused,
-    burnerTopUpSol: 0.025,
+    burnerTopUpSol: 0.008,
     estimatedNewJudgesRemaining,
   };
   cfgCache = { expiresAt: now + 5000, payload };

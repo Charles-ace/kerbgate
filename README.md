@@ -48,14 +48,14 @@
 | Vault insolvency (Test 6) | Code-enforced (`lib.rs:198`), not triggered live on 1,000+ USDC vault |
 | Commit count per run | PASS (`1` commit on both `A1a` and `A1b`, no `0xA0000000`) |
 
-### Empirical Odds Table & Regime-Safe Replay (Two Windows)
-Fitted across **two live devnet-us `SOL/USD` market regimes** sampled identically to the program (`500 ms` instants, `p0` at tick 0, `upper/lower = p0 ± floor(p0 * w / 10000)`):
-- **Morning window (`10:26–11:00Z`):** `34.31 min`, `20,100` distinct updates, `4,014` bars (`w=2 p30 = 58.89%`).
-- **Afternoon window (`16:27–16:52Z`):** `25.32 min`, `7,531` distinct updates, `2,523` bars (`w=2 p30 = 28.32%` — matches our live afternoon `2 bps` runs: `3/11 = 27.3%` survived).
-- **Regime-safe rule:** Priced against the **calmest** observed survival across morning, afternoon, and combined windows (`3,861` train / `2,556` holdout windows), with a `10%` haircut (`floor(mult_bps * 0.90)`) plus an `8%` entry fee openly shown before Enter.
-- **On-chain `set_odds_table` tx:** [`55V57h7YTuLvsau9RBsxYqpmiJmS1nshB6ECRz9Rqg1HiHcDfA2F9PQkq9jUSu7Whi8YWbQJLKaHZEpi7s8AFpNJ`](https://explorer.solana.com/tx/55V57h7YTuLvsau9RBsxYqpmiJmS1nshB6ECRz9Rqg1HiHcDfA2F9PQkq9jUSu7Whi8YWbQJLKaHZEpi7s8AFpNJ?cluster=devnet)
-- **Max holdout EV (worst regime):** **`0.9200`** (min combined EV `0.6192`).
-- **Sample payouts:** `w=2 bps, t=30` → `1.3419x` (`ev_worst_regime=0.8280`), `w=2 bps, t=16` → `1.0793x` (`ev_worst_regime=0.8279`), `w=4..10 bps` → `1.0000x` (`ev_worst_regime=0.8505–0.9200`).
+### Empirical Odds Table & Regime-Safe Replay (Static Fee-Inclusive Table)
+The odds are **static**, fitted on **two recorded windows of about 30 minutes each on Dec 21** (`34.31 min` morning `10:26–11:00Z`, `20,100` updates + `25.32 min` afternoon `16:27–16:52Z`, `7,531` updates; `3,861` train / `2,556` holdout `500 ms` windows), sampled identically to the program (`p0` at tick 0, `upper/lower = p0 ± floor(p0 * w / 10000)`).
+- Every multiplier is **rescaled by `1 / 0.92`** (`10,869 bps` flat cell → `0.92 × 1.0869 = 0.999948 ≤ 1.0000`), so the `8%` entry fee is **built into the odds** and flat cells return virtually your exact stake (`999,948` base units on `1,000,000` stake, tx `4CcfgjG2HtgVE8GBYDofwTvKBKPvxboY1vsDNLNPt95H22YqSFxbtSXLpj9vgaVyqE5PWK9wvEpr3H6DXSizijKp`).
+- Priced for the **calmest market seen** (`w=2 p30` `58.89%` morning vs `28.32%` afternoon — matching live afternoon `2 bps` runs: `3/11 = 27.3%`). **In busy markets narrow corridors lose more often than the odds imply (measured combined EV at `2 bps` is about `0.62–0.67`), and a calm market can change that.**
+- **On-chain `set_odds_table` tx:** [`K2k1SHeyNXNDwxjy71kW4eXeYNBvzKS5VtNK7u4X7tgv7cWtLxAEUyY1PkEfDaTTqithEwihZJjTm1C7ev1k8ky`](https://explorer.solana.com/tx/K2k1SHeyNXNDwxjy71kW4eXeYNBvzKS5VtNK7u4X7tgv7cWtLxAEUyY1PkEfDaTTqithEwihZJjTm1C7ev1k8ky?cluster=devnet)
+- **Max EV across ALL 6 windows (morning/afternoon/combined × train/holdout):** **`0.999948`** (`0` shaved cells).
+- **`w=2 bps` (climbs ticks `11..30` net of fee):** `t=11 → 1.0094×`, `t=16 → 1.0793×`, `t=20 → 1.1382×`, `t=25 → 1.2268×`, `t=30 → 1.3418×`.
+- **`w=3, 4, 6, 8, 10 bps`:** flat `10,869 bps` (`0.9999×` stake; `w=3` maps to on-chain bucket `4`).
 
 ## Honest Disclosure & Sampling Limits
 See [REAL_VS_MOCKED.md](REAL_VS_MOCKED.md). The game runs at **500 ms tick granularity** (`interval_slots = 50`, matching the 500 ms odds table bars). Breaches are checked once per tick; a brief wick between ticks is not seen. `DEVNET TEST USDC` is play money.
