@@ -41,7 +41,7 @@
 | Spoofed oracle account | PASS (rejected: `0x1782`) |
 | Early `cash_out` (`< 3` ticks) | PASS (rejected: `0x177f`) |
 | `cash_out` while price outside rails (Test 4) | PASS (resolved `status=2` `BREACHED`, `payout=0`, tx `3c6pZz...oS9`) |
-| Exact payout `> 1.00x` under scaled table (Test 7) | PASS (`w=2, t=30` paid `1,319,648` = `920,000 * 14,344 / 10,000`, tx `5xQnGP...fUSK`) |
+| Exact payout `> 1.00x` (Test 7, prior table) | PASS (prior Round 2 table: `w=2, t=30` paid `1,319,648` = `920,000 * 14,344 / 10,000`, tx `5xQnGP...fUSK`; current table caps at `1.3418×` net) |
 | Same-slot concurrent `cash_out` race | PASS (`coA` won `MZTNgp...WtGB`, `coB` rejected `0x1780`, 1 payout) |
 | Double `cash_out` / post-end `cash_out` | PASS (rejected: `0x1780` / `0x177a`) |
 | Double `settle_run` | PASS (rejected: `6014` / `0x177e`) |

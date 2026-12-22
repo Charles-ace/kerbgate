@@ -7,10 +7,10 @@
 ### [0:00 – 0:20] HOOK (Tight Rails Breach → Cash Out → Explorer)
 - Start directly on `/play` with the live `SOL/USD` chart already moving.
 - *"Keep the price between the lines. That's the entire game."*
-- Show the transparent entry readout: `Stake 1.00, fee 0.08, in play 0.92`.
-- Leave width at **`±2 bps`**, tap **Enter**, and **take your hands off the mouse**.
-- Watch the autonomous Hydra crank shatter the run live on camera (`Rail Breached · Payout 0.00`).
-- Now tap **Play Again**, pick **`±10 bps`**, tap **Enter**, wait 3 ticks, tap **Cash Out** — it pays the exact amount the screen showed (`0.92 test-USDC, includes the 8% fee`), and click **L1 Tx** to open Solana Explorer.
+- Show the transparent entry readout: `8% entry fee, built into the odds.`
+- Leave width at **`±2 bps (Climbs to 1.34×)`**, tap **Enter**, and **take your hands off the mouse**.
+- Watch the autonomous Hydra crank shatter the run live on camera (`Rail Breached · Payout 0.00`). *(Note: `±2 bps` breaches ~`72%` of the time in busy markets, ~`41%` in calm markets — you may need a quick retake if it survives all 30 ticks.)*
+- Now tap **Play Again**, pick **`Safe: returns your stake`**, tap **Enter**, wait 3 ticks, tap **Cash Out** — it pays back **`1.00 test-USDC`** (exact stake minus `0.000052` rounding), and click **L1 Tx** to open Solana Explorer.
 - *"Zero wallet popups, zero fees per tick, real devnet settlement."*
 
 ### [0:20 – 1:10] WHY MAGICBLOCK IS ESSENTIAL (Not a Normal Web App)

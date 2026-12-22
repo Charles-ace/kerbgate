@@ -22,7 +22,7 @@ const MARQUEE_ITEMS = [
   "SINGLE COMMIT_AND_UNDELEGATE",
   "ON-CHAIN PYTH LAZER",
   "REGIME-SAFE ODDS",
-  "EV ≤ 0.92",
+  "EV ≤ 1.00",
   "DEVNET TEST USDC",
   "ZERO WALLET POPUPS",
 ];
@@ -52,7 +52,7 @@ const PROOF_TILES = [
   { k: "CRANK GAP", v: "500 ms", sub: "p50 / p95 measured" },
   { k: "AUTONOMY", v: "30 / 30", sub: "Zero local cranker" },
   { k: "L1 COMMITS", v: "1 commit", sub: "45,866 CU final tick" },
-  { k: "EXACT PAYOUT", v: "1.4344×", sub: "w=2, t=30 verified" },
+  { k: "PRIOR PROOF", v: "1.4344×", sub: "Earlier table payout" },
   { k: "SPOOF GUARD", v: "0x1782", sub: "Oracle check failed" },
   { k: "REGIME MATCH", v: "27.3%", sub: "vs 28.3% afternoon" },
 ];
@@ -65,7 +65,7 @@ const INFRA_TILES = [
   { name: "Anchor 1.2.2", note: "Pure SPL CPI", icon: Code2 },
   { name: "SPL Vault PDA", note: "Exact payout", icon: ShieldCheck },
   { name: "Cached Proxy", note: "1s read cache", icon: Database },
-  { name: "MIT Source", note: "Public & audited", icon: Lock },
+  { name: "MIT Source", note: "Public repo", icon: Lock },
 ];
 
 export default function LandingPage() {

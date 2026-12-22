@@ -296,7 +296,7 @@ pub mod kerbgate {
     /// sets integer rails, and schedules Hydra crank (zero signer metas).
     pub fn arm_run(ctx: Context<ArmRun>, args: ArmRunArgs) -> Result<()> {
         require!(
-            args.interval_slots >= 20 && args.interval_slots <= 200,
+            args.interval_slots == 50,
             KerbError::InvalidInterval
         );
         let run = &mut ctx.accounts.run_state;
@@ -391,6 +391,11 @@ pub mod kerbgate {
         }
 
         let (price, pub_ms) = read_sol_usd(&ctx.accounts.sol_usd_feed)?;
+        // Enforce minimum spacing between ticks (allows jitter on the 50-slot / 500 ms cadence).
+        if run.last_ms > 0 && pub_ms < run.last_ms.saturating_add(350) {
+            msg!("tick_run too_early prev_ms={} cur_ms={}", run.last_ms, pub_ms);
+            return Ok(());
+        }
         let now = Clock::get()?.unix_timestamp;
         run.last_price = price;
         run.last_ms = pub_ms;

@@ -80,17 +80,20 @@ export function HeroLiveChart() {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1">
         <div className="flex items-center gap-1.5">
-          {[2, 4, 6, 10].map((w) => (
+          {[
+            { bps: 2, label: "±2 bps (1.34×)" },
+            { bps: 10, label: "Safe" },
+          ].map((c) => (
             <button
-              key={w}
-              onClick={() => setWidthBps(w)}
+              key={c.bps}
+              onClick={() => setWidthBps(c.bps)}
               className={`btn-press h-9 rounded-full px-3 font-mono text-[11px] font-semibold tabular-nums ${
-                widthBps === w
+                (c.bps === 2 && widthBps === 2) || (c.bps === 10 && widthBps > 2)
                   ? "bg-accent text-white"
                   : "border border-border bg-surface-elevated text-ink-muted hover:text-ink"
               }`}
             >
-              ±{w}
+              {c.label}
             </button>
           ))}
         </div>
