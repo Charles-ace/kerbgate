@@ -3,6 +3,9 @@
 **Keep the price between the lines.** A real-time Solana price corridor game powered by **MagicBlock Ephemeral Rollups**, autonomous **Hydra cranks**, and on-chain **Pyth Lazer** reads.
 
 > Built for **Solana Blitz v11** (MagicBlock). Devnet only (`DEVNET TEST USDC` play money).
+>
+> **Demo Video:** [Watch on YouTube](https://youtu.be/ZgfB2rgBFBU) · [Direct MP4 in repo](KERBGATE_OneTake_Demo.mp4)
+> **Live App:** [kerbgate.vercel.app](https://kerbgate.vercel.app)
 
 ## Why MagicBlock Is Essential
 
